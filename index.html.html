@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<title>Studyline</title>
+<style>
+/* Layout: one app column; three views (Today, Analysis, History); tabs on top for desktop, bottom bar on phones */
+:root{
+  --bg:#f1f4f8; --surface:#ffffff; --sunk:#e8edf3; --ink:#14202e; --ink2:#5a6776; --line:#dde3eb;
+  --mark:#ffe14d; --on-mark:#14202e; --danger:#b8282a; --good:#006c10; --shadow:0 1px 2px rgba(20,32,46,.05),0 8px 24px rgba(20,32,46,.05);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647; --so:#8a94a1;
+  --h0:#e8edf3; --h1:#b6d5f8; --h2:#6aabf1; --h3:#257de0; --h4:#0f4a96;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1219; --surface:#161d27; --sunk:#212a37; --ink:#eef2f7; --ink2:#9aa6b5; --line:#2a3442;
+  --mark:#f2d544; --on-mark:#14202e; --danger:#ff8a8b; --good:#53c556; --shadow:none;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263; --so:#6e7886;
+  --h0:#212a37; --h1:#0f4a96; --h2:#1b64be; --h3:#338ced; --h4:#9dc8f7; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1219; --surface:#161d27; --sunk:#212a37; --ink:#eef2f7; --ink2:#9aa6b5; --line:#2a3442;
+  --mark:#f2d544; --on-mark:#14202e; --danger:#ff8a8b; --good:#53c556; --shadow:none;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263; --so:#6e7886;
+  --h0:#212a37; --h1:#0f4a96; --h2:#1b64be; --h3:#338ced; --h4:#9dc8f7; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.5 var(--body);-webkit-tap-highlight-color:transparent;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{max-width:960px;margin:0 auto;padding-block:20px 48px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:26px;font-weight:750;letter-spacing:-.02em}
+h2{font-size:17px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand span{background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 94%,transparent 94%);color:var(--ink);padding:0 2px}
+:root[data-theme="dark"] .brand span{background:linear-gradient(transparent 86%,var(--mark) 86%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand span{background:linear-gradient(transparent 86%,var(--mark) 86%)}}
+
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunk);border-radius:12px;padding:4px}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n));border-radius:9px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.16);transform:translateX(calc(var(--i)*100%));transition:transform .45s var(--ease)}
+.seg button{position:relative;padding:7px 18px;border-radius:9px;font-weight:600;color:var(--ink2);transition:color .2s;white-space:nowrap}
+.seg button[aria-pressed="true"]{color:var(--ink)}
+.ranges{align-self:flex-start}
+.ranges button{padding-inline:14px}
+
+.btn{padding:11px 18px;border-radius:12px;font-weight:700;background:var(--sunk);transition:transform .18s var(--ease),filter .2s}
+.btn:hover{filter:brightness(.97)} .btn:active{transform:scale(.96)}
+.btn.primary{background:var(--ink);color:var(--surface)}
+.btn.mark{background:var(--mark);color:var(--on-mark)}
+.btn.small{padding:6px 12px;font-size:13px;border-radius:9px}
+.link{font-weight:600;font-size:13px;color:var(--ink2);padding:4px 6px;border-radius:6px}
+.link:hover{color:var(--ink);background:var(--sunk)}
+.link.del:hover{color:var(--danger)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.cardhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.muted{color:var(--ink2);font-size:13px}
+.view{display:flex;flex-direction:column;gap:16px;animation:enter .5s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--mark);color:var(--on-mark);padding:10px 14px;border-radius:12px;font-weight:600;font-size:14px}
+.banner button{font-weight:700;text-decoration:underline}
+
+.timer{text-align:center}
+.clock{font:500 clamp(46px,13vw,68px)/1.1 var(--mono);letter-spacing:-.04em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.timer.live .clock{animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.74}}
+.state{font-size:13px;color:var(--ink2);display:flex;justify-content:center;align-items:center;gap:7px;min-height:20px}
+.timer.live .state::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--s8)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;text-align:left}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink2);min-width:0}
+label.wide{grid-column:1/-1}
+input,select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);min-width:0;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--s1);box-shadow:0 0 0 3px color-mix(in srgb,var(--s1) 22%,transparent);outline:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;transition:transform .18s var(--ease),background .2s}
+.chip:hover{background:var(--sunk)} .chip:active{transform:scale(.94)}
+.dot{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.actions{display:flex;gap:8px;margin-top:16px}
+.actions .btn{flex:1;white-space:nowrap;padding-inline:10px}
+.err{color:var(--danger);font-size:13px;font-weight:600;min-height:0;margin:8px 0 0}
+.err:empty{display:none}
+.addrow{display:flex;gap:8px;margin-bottom:6px}
+.addrow input{flex:1}
+
+.big{font:750 34px/1.1 var(--display);letter-spacing:-.02em}
+.meter{height:12px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:12px 0 8px}
+.meter b{display:block;height:100%;width:100%;background:var(--mark);border-radius:99px;transform-origin:left;transform:scaleX(0);transition:transform .9s var(--ease)}
+.goalrow{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.stepper{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.stepper button{width:30px;height:30px;border-radius:9px;background:var(--sunk);font-size:18px;line-height:1}
+
+.list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .t{overflow-wrap:anywhere;line-height:1.35}
+.row .t strong{font-weight:700}
+.row .dur{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.row .acts{grid-column:2/-1;display:flex;gap:2px;margin-left:-6px}
+.row.new{animation:flash 1.4s var(--ease)}
+@keyframes flash{0%{background:color-mix(in srgb,var(--mark) 45%,transparent);transform:translateY(-6px)}60%{transform:none}100%{background:transparent}}
+.empty{text-align:center;padding:26px 12px;color:var(--ink2);display:flex;flex-direction:column;gap:12px;align-items:center}
+
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{padding:14px 16px}
+.tile .big{font-size:28px}
+.tile .muted{display:block}
+
+.plot{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px}
+.yaxis{position:relative;height:220px;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.yaxis span{position:absolute;right:0;transform:translateY(50%)}
+.area{position:relative;height:220px}
+.grid{position:absolute;left:0;right:0;height:1px;background:var(--line)}
+.goal{position:absolute;left:0;right:0;border-top:2px dashed var(--ink2);pointer-events:none;z-index:2}
+.goal span{position:absolute;right:0;bottom:2px;font-size:11px;color:var(--ink2);background:var(--surface);padding:0 4px;border-radius:4px}
+.bars{position:absolute;inset:0;display:flex;gap:2px}
+.barcol{flex:1;min-width:0;height:100%;display:flex;flex-direction:column-reverse;align-items:center;border-radius:6px;padding:0}
+.barcol:hover,.barcol:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.stack{width:min(100%,34px);display:flex;flex-direction:column-reverse;gap:2px;transform-origin:bottom;animation:grow .8s var(--ease) both;border-radius:4px 4px 0 0;overflow:hidden}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.stack i{display:block;width:100%;flex:1 1 0;min-height:0}
+.xaxis{grid-column:2;display:flex;gap:2px;font-size:11px;color:var(--ink2)}
+.xaxis span{flex:1;min-width:0;display:flex;justify-content:center;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+.hrow{margin-bottom:12px}
+.hrow:last-child{margin-bottom:0}
+.hlab{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:5px}
+.hlab span:first-child{overflow-wrap:anywhere;min-width:0}
+.hlab span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.track{height:10px}
+.track i{display:block;height:100%;border-radius:0 4px 4px 0;min-width:3px;transform-origin:left;animation:growx .8s var(--ease) both}
+@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hours{display:flex;gap:2px;height:130px;border-bottom:1px solid var(--line)}
+.hours .stack{background:var(--s1)}
+.hx{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);margin-top:4px}
+.scroll{overflow-x:auto;padding-bottom:4px}
+.heat{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:3px;width:max-content}
+.heat button,.key i{width:14px;height:14px;border-radius:3px;padding:0;display:inline-block}
+.key{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2);margin-top:10px;flex-wrap:wrap}
+details summary{cursor:pointer;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px 7px 0;border-top:1px solid var(--line);vertical-align:top}
+td:nth-child(2),th:nth-child(2){white-space:nowrap}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.toolbar input{flex:1 1 200px;width:auto}
+.dayhead{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}
+
+#tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--surface);padding:8px 11px;border-radius:10px;font-size:13px;line-height:1.45;max-width:230px;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;white-space:pre-line}
+#tip.on{opacity:1;transform:none}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--surface);padding:11px 16px;border-radius:12px;font-size:14px;font-weight:600;width:max-content;max-width:calc(100% - 32px);opacity:0;visibility:hidden;transform:translate(-50%,16px);transition:opacity .3s,transform .4s var(--ease),visibility .3s}
+#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#toast button{font-weight:700;text-decoration:underline;color:inherit}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);width:min(460px,calc(100% - 32px));padding:20px;max-height:calc(100% - 32px)}
+dialog[open]{animation:pop .4s var(--ease)}
+dialog::backdrop{background:rgba(5,10,16,.5)}
+@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+.skeleton{height:220px;border-radius:18px;background:var(--sunk);animation:breathe 1.4s ease-in-out infinite}
+
+@media (max-width:700px){
+  .app{padding-block:14px calc(96px + env(safe-area-inset-bottom,0px))}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  nav.seg{position:fixed;left:0;right:0;bottom:0;z-index:15;border-radius:0;border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--surface)}
+  nav.seg i{top:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));width:calc((100% - max(16px,env(safe-area-inset-left,0px)) - max(16px,env(safe-area-inset-right,0px)))/var(--n));background:var(--sunk);box-shadow:none}
+  nav.seg button{padding-block:11px}
+  #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 class="brand"><span>Studyline</span></h1>
+    <nav class="seg" id="nav" aria-label="Sections" style="--n:3;--i:0"><i></i>
+      <button data-view="today">Today</button><button data-view="analysis">Analysis</button><button data-view="history">History</button>
+    </nav>
+  </header>
+  <div id="notices" class="col"></div>
+  <div id="loading" class="skeleton" role="status" aria-label="Loading your study data"></div>
+
+  <main id="main" hidden>
+    <section class="view" id="v-today">
+      <div class="two">
+        <div class="col">
+          <div class="card timer" id="timer">
+            <div class="state" id="tstate">Ready when you are</div>
+            <div class="clock" id="clock">00:00:00</div>
+            <div class="fields">
+              <label>Subject<input id="tSubj" list="subjects" maxlength="40" placeholder="e.g. Physics" autocomplete="off"></label>
+              <label>Topic<input id="tTopic" list="tTopics" maxlength="80" placeholder="e.g. Optics" autocomplete="off"></label>
+            </div>
+            <div class="chips" id="chips"></div>
+            <p class="err" id="terr" role="alert"></p>
+            <div class="actions" id="tactions"></div>
+          </div>
+          <div class="card">
+            <div class="cardhead"><h2>My subjects</h2><span class="muted">Removing keeps past sessions</span></div>
+            <form class="addrow" id="subjForm" novalidate>
+              <input id="newSubj" maxlength="40" placeholder="New subject name" aria-label="New subject name" autocomplete="off">
+              <button type="submit" class="btn primary">Add</button>
+            </form>
+            <p class="err" id="serr" role="alert"></p>
+            <div class="list" id="subjList"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card">
+            <div class="cardhead"><h2>Daily goal</h2><span class="muted" id="todayDate"></span></div>
+            <div class="big" id="todayTotal">0m</div>
+            <div class="meter"><b id="meter"></b></div>
+            <div class="goalrow"><span class="muted" id="goalText"></span>
+              <span class="stepper"><button id="goalDown" aria-label="Lower daily goal">−</button><span id="goalVal">4h</span><button id="goalUp" aria-label="Raise daily goal">+</button></span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="cardhead"><h2>Today's sessions</h2><button class="btn small" id="addBtn">Add past session</button></div>
+            <div class="list" id="todayList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-analysis" hidden>
+      <div class="seg ranges" id="ranges" role="group" aria-label="Time range" style="--n:4;--i:0"><i></i>
+        <button data-range="7">7 days</button><button data-range="30">30 days</button><button data-range="w">12 weeks</button><button data-range="all">All</button>
+      </div>
+      <div id="analysis" class="col"></div>
+    </section>
+
+    <section class="view" id="v-history" hidden>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search subject, topic or note" aria-label="Search sessions">
+        <button class="btn" id="export" hidden>Export CSV</button>
+        <button class="btn primary" id="addBtn2">Add session</button>
+      </div>
+      <div id="history" class="col"></div>
+      <div class="card">
+        <div class="cardhead"><h2>Backup</h2><span class="muted">Keep a copy of your data as a file</span></div>
+        <div class="toolbar">
+          <button class="btn" id="backup" hidden>Download backup</button>
+          <button class="btn" id="restore">Restore from backup</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<datalist id="subjects"></datalist><datalist id="tTopics"></datalist><datalist id="fTopics"></datalist>
+
+<dialog id="editor" aria-labelledby="edTitle">
+  <form id="form" novalidate>
+    <h2 id="edTitle">Add session</h2>
+    <div class="fields">
+      <label>Subject<input id="fSubj" list="subjects" maxlength="40" autocomplete="off"></label>
+      <label>Topic<input id="fTopic" list="fTopics" maxlength="80" autocomplete="off"></label>
+      <label class="wide">Date<input id="fDate" type="date"></label>
+      <label>Start time<input id="fStart" type="time"></label>
+      <label>End time<input id="fEnd" type="time"></label>
+      <label class="wide">Minutes studied<input id="fMin" type="number" min="1" max="1440" inputmode="numeric"></label>
+      <label class="wide">Note (optional)<input id="fNote" maxlength="200" placeholder="What did you finish?"></label>
+    </div>
+    <p class="err" id="ferr" role="alert"></p>
+    <div class="actions"><button type="button" class="btn" id="cancel">Cancel</button><button type="submit" class="btn primary">Save session</button></div>
+  </form>
+</dialog>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status"><span></span><button hidden></button></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(c => c != null && c !== false));
+  return el;
+}
+
+/* ---------- dates & formatting ---------- */
+const pad = n => String(n).padStart(2,'0');
+const key = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const monday = d => addDays(d, -((d.getDay()+6)%7));
+const hhmm = d => pad(d.getHours())+':'+pad(d.getMinutes());
+const toMin = t => { const [a,b] = t.split(':').map(Number); return a*60+b; };
+const dur = m => { m = Math.round(m); const H = Math.floor(m/60), M = m%60; return H ? H+'h'+(M?' '+M+'m':'') : M+'m'; };
+const clock12 = t => { const m = toMin(t), H = Math.floor(m/60); return ((H%12)||12)+':'+pad(m%60)+' '+(H<12?'am':'pm'); };
+const nice = (k, o) => parse(k).toLocaleDateString('en-IN', o || {weekday:'short', day:'numeric', month:'short'});
+
+/* ---------- store ---------- */
+const LS = 'studyline.v1';
+const store = { mode:'local', remote:{}, pending:[], queue:{}, col:null, sample:null };
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+function merge(a, b){ const o = {...(a||{})}; for (const [k,v] of Object.entries(b)) o[k] = isObj(v) ? merge(isObj(o[k]) ? o[k] : {}, v) : v; return o; }
+function doc(id){
+  if (store.sample) return store.sample[id] || {};
+  let d = store.remote[id] || {};
+  for (const op of store.pending) if (op.id === id) d = merge(d, op.patch);
+  return d;
+}
+function write(id, patch){
+  if (store.sample){ store.sample[id] = merge(store.sample[id], patch); render(); return; }
+  if (store.mode === 'local'){
+    store.remote[id] = merge(store.remote[id], patch);
+    try { localStorage.setItem(LS, JSON.stringify(store.remote)); }
+    catch { toast('This browser is blocking storage, so changes will be lost when you close the page.'); }
+    render(); return;
+  }
+  const op = {id, patch}; store.pending.push(op); render();
+  const run = async () => {
+    const ref = store.col.doc(id);
+    try {
+      const snap = await ref.get();
+      if (snap.exists) await ref.update(patch); else await ref.set(patch);
+      store.remote[id] = merge(store.remote[id], patch);
+    } catch (e) {
+      toast(e && e.code === 'quota_exceeded' ? 'Storage is full. Delete old data and try again.' : 'That change was not saved. Check your connection and try again.');
+    }
+    store.pending.splice(store.pending.indexOf(op), 1); render();
+  };
+  store.queue[id] = (store.queue[id] || Promise.resolve()).then(run);
+}
+function allDocIds(){ return new Set(store.sample ? Object.keys(store.sample) : [...Object.keys(store.remote), ...store.pending.map(o => o.id)]); }
+let cache = null;
+function sessions(){
+  if (cache) return cache;
+  const out = [];
+  for (const id of allDocIds()){
+    if (!id.startsWith('m-')) continue;
+    for (const [sid, s] of Object.entries(doc(id).s || {})){
+      if (!s || s.x || !/^\d{4}-\d\d-\d\d$/.test(s.d) || !(s.m > 0)) continue;
+      out.push({id:sid, d:s.d, a:String(s.a||'00:00'), b:String(s.b||'00:00'), m:Number(s.m), subj:String(s.subj||'Other'), topic:String(s.topic||''), note:String(s.note||'')});
+    }
+  }
+  return cache = out.sort((p,q) => (q.d+q.a).localeCompare(p.d+p.a));
+}
+const goal = () => Number(doc('settings').goal) || 240;
+/* removed subjects stay on record (x:1) so that past sessions keep their color */
+const allSubjects = () => Object.entries(doc('settings').subjects || {}).map(([id,s]) => ({...s, id, c:s.c ?? s.o})).sort((a,b) => a.o - b.o);
+const subjects = () => allSubjects().filter(s => !s.x);
+const subjInfo = name => allSubjects().find(s => s.n.toLowerCase() === name.toLowerCase());
+const slot = name => { const s = subjInfo(name); return s && s.c < 8 ? s.c : 8; };
+const color = name => slot(name) < 8 ? 'var(--s'+(slot(name)+1)+')' : 'var(--so)';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+function freeSlot(){
+  const logged = new Set(sessions().map(s => s.subj.toLowerCase()));
+  const used = new Set(allSubjects().filter(s => !s.x || logged.has(s.n.toLowerCase())).map(s => s.c));
+  return [0,1,2,3,4,5,6,7].find(i => !used.has(i)) ?? 8;
+}
+function registerSubject(name){
+  const found = subjInfo(name);
+  if (found){
+    if (found.x){
+      const taken = subjects().some(s => s.c === found.c);
+      write('settings', {subjects:{[found.id]:{x:0, c:taken ? freeSlot() : found.c}}});
+    }
+    return found.n;
+  }
+  const o = allSubjects().reduce((n,s) => Math.max(n, s.o+1), 0);
+  write('settings', {subjects:{[uid()]:{n:name, o, c:freeSlot()}}});
+  return name;
+}
+function addSubject(){
+  const input = $('newSubj'), name = input.value.trim(), found = name && subjInfo(name);
+  $('serr').textContent = !name ? 'Type a subject name first.' : found && !found.x ? found.n + ' is already in your list.' : '';
+  if ($('serr').textContent){ input.focus(); return; }
+  input.value = ''; toast('Added ' + registerSubject(name));
+}
+function removeSubject(s){
+  const t = timer();
+  if (t && t.subj.toLowerCase() === s.n.toLowerCase()){ toast('Stop the timer before removing ' + s.n + '.'); return; }
+  if ($('tSubj').value.trim().toLowerCase() === s.n.toLowerCase()) $('tSubj').value = '';
+  write('settings', {subjects:{[s.id]:{x:1}}});
+  toast('Removed ' + s.n, 'Undo', () => registerSubject(s.n));
+}
+function renderSubjects(){
+  const list = subjects();
+  $('subjList').replaceChildren(...(list.length ? list.map(s => {
+    const total = sessions().filter(x => x.subj.toLowerCase() === s.n.toLowerCase()).reduce((a,x) => a+x.m, 0);
+    return h('div', {class:'row'},
+      h('span', {class:'dot', style:'background:'+color(s.n)}),
+      h('div', {class:'t'}, h('strong', null, s.n), h('div', {class:'muted'}, total ? dur(total)+' studied' : 'Not studied yet')),
+      h('button', {type:'button', class:'link del', 'aria-label':'Remove '+s.n, onclick:() => removeSubject(s)}, 'Remove'));
+  }) : [h('div', {class:'empty'}, 'No subjects yet. Add your first one above.')]));
+}
+const monthDoc = d => 'm-' + d.slice(0,7);
+function saveSession(s){ const {id, ...body} = s; write(monthDoc(s.d), {s:{[id]:{...body, x:0}}}); }
+function removeSession(s){
+  write(monthDoc(s.d), {s:{[s.id]:{x:1}}});
+  toast('Session deleted', 'Undo', () => write(monthDoc(s.d), {s:{[s.id]:{x:0}}}));
+}
+
+/* ---------- toast & tooltip ---------- */
+let toastT;
+function toast(msg, label, fn){
+  const t = $('toast'), b = t.lastElementChild;
+  t.firstElementChild.textContent = msg; b.hidden = !label; b.textContent = label || '';
+  b.onclick = () => { t.classList.remove('on'); fn && fn(); };
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 5000);
+}
+const tip = $('tip');
+function showTip(el, text){
+  tip.textContent = text; tip.classList.add('on');
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, ht = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width/2 - w/2)) + 'px';
+  const mark = el.querySelector('.stack'), top = mark ? mark.getBoundingClientRect().top : r.top;
+  tip.style.top = Math.max(8, top - ht - 8) + 'px';
+}
+const hideTip = () => tip.classList.remove('on');
+function tipOn(el, text){
+  el.setAttribute('aria-label', text.replace(/\n/g, ', '));
+  el.addEventListener('pointerenter', () => showTip(el, text));
+  el.addEventListener('focus', () => showTip(el, text));
+  el.addEventListener('click', () => showTip(el, text));
+  el.addEventListener('pointerleave', hideTip); el.addEventListener('blur', hideTip);
+  return el;
+}
+addEventListener('scroll', hideTip, {passive:true});
+
+/* ---------- timer ---------- */
+const timer = () => doc('timer').on ? doc('timer') : null;
+const elapsed = t => t ? t.acc + (t.since ? Math.max(0, Date.now() - t.since) : 0) : 0;
+function fillInput(id, v){ const el = $(id); if (document.activeElement !== el) el.value = v; }
+function startTimer(){
+  const name = $('tSubj').value.trim();
+  if (!name){ $('terr').textContent = 'Enter a subject to start the timer.'; $('tSubj').focus(); return; }
+  $('terr').textContent = '';
+  const subj = registerSubject(name), now = Date.now();
+  write('timer', {on:true, start:now, since:now, acc:0, subj, topic:$('tTopic').value.trim()});
+}
+const pauseTimer = () => { const t = timer(); if (t) write('timer', {since:0, acc:elapsed(t), paused:Date.now()}); };
+const resumeTimer = () => { if (timer()) write('timer', {since:Date.now()}); };
+function stopTimer(){
+  const t = timer(); if (!t) return;
+  const ms = elapsed(t);
+  if (ms < 60000){ $('terr').textContent = 'Study for at least 1 minute to save a session, or discard it.'; return; }
+  $('terr').textContent = '';
+  const start = new Date(t.start), end = new Date(t.since ? Date.now() : t.paused);
+  const s = {id:uid(), d:key(start), a:hhmm(start), b:hhmm(end), m:Math.min(1440, Math.round(ms/60000)), subj:t.subj, topic:t.topic, note:''};
+  if (ms > 12*3600000){ openEditor(s, true, () => write('timer', {on:false})); $('ferr').textContent = 'The timer ran for over 12 hours. Check the minutes before saving.'; return; }
+  flashId = s.id; write('timer', {on:false}); saveSession(s);
+  toast('Saved ' + dur(s.m) + ' of ' + s.subj, 'Edit', () => openEditor(s));
+}
+function discardTimer(btn){
+  if (btn.dataset.sure){ $('terr').textContent = ''; write('timer', {on:false}); return; }
+  btn.dataset.sure = '1'; btn.textContent = 'Tap again to discard';
+  setTimeout(() => { delete btn.dataset.sure; btn.textContent = 'Discard'; }, 3000);
+}
+let actionState = '';
+function renderTimer(){
+  const t = timer(), state = !t ? 'idle' : t.since ? 'run' : 'pause';
+  $('timer').classList.toggle('live', state === 'run');
+  $('tstate').textContent = state === 'run' ? 'Studying since ' + clock12(hhmm(new Date(t.start))) : state === 'pause' ? 'Paused' : 'Ready when you are';
+  if (t){ fillInput('tSubj', t.subj); fillInput('tTopic', t.topic); }
+  $('tSubj').disabled = !!t;
+  if (state !== actionState){
+    if (actionState && actionState !== 'idle' && state === 'idle') $('tTopic').value = '';
+    actionState = state;
+    const b = (text, cls, fn) => h('button', {type:'button', class:'btn '+cls, onclick:fn}, text);
+    $('tactions').replaceChildren(...(state === 'idle' ? [b('Start studying','primary',startTimer)] : [
+      state === 'run' ? b('Pause','',pauseTimer) : b('Resume','mark',resumeTimer),
+      b('Stop and save','primary',stopTimer),
+      h('button', {type:'button', class:'link del', onclick:e => discardTimer(e.currentTarget)}, 'Discard')]));
+  }
+  $('chips').hidden = !!t;
+  $('chips').replaceChildren(...subjects().slice(0,10).map(s => h('button', {type:'button', class:'chip', onclick:() => { $('tSubj').value = s.n; fillTopics('tTopics', s.n); $('terr').textContent=''; $('tTopic').focus(); }},
+    h('span', {class:'dot', style:'background:'+color(s.n)}), s.n)));
+}
+function fillTopics(listId, subj){
+  const set = [...new Set(sessions().filter(s => !subj || s.subj.toLowerCase() === subj.trim().toLowerCase()).map(s => s.topic).filter(Boolean))].slice(0,40);
+  $(listId).replaceChildren(...set.map(v => h('option', {value:v})));
+}
+function tick(){
+  const t = timer(), ms = elapsed(t), s = Math.floor(ms/1000);
+  $('clock').textContent = pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);
+  const today = key(new Date());
+  if (today !== lastDay){ lastDay = today; render(); return; }
+  const live = t && key(new Date(t.start)) === today ? Math.floor(ms/60000) : 0;
+  const total = sessions().filter(x => x.d === today).reduce((a,x) => a+x.m, 0) + live, g = goal();
+  $('todayTotal').textContent = dur(total);
+  $('meter').style.transform = 'scaleX(' + Math.min(1, total/g) + ')';
+  $('goalText').textContent = total >= g ? 'Goal reached. ' + (total > g ? dur(total-g) + ' extra.' : '') : dur(g-total) + ' to go';
+}
+
+/* ---------- session rows ---------- */
+let flashId = null;
+function row(s){
+  return h('div', {class:'row'+(s.id === flashId ? ' new' : '')},
+    h('span', {class:'dot', style:'background:'+color(s.subj)}),
+    h('div', {class:'t'}, h('strong', null, s.subj), s.topic ? ' · ' + s.topic : '',
+      h('div', {class:'muted'}, clock12(s.a)+' to '+clock12(s.b)), s.note ? h('div', {class:'muted'}, s.note) : null),
+    h('div', {class:'dur'}, dur(s.m)),
+    h('div', {class:'acts'},
+      h('button', {class:'link', onclick:() => openEditor(s)}, 'Edit'),
+      h('button', {class:'link del', onclick:() => removeSession(s)}, 'Delete')));
+}
+function emptyBox(text){
+  return h('div', {class:'empty'}, h('div', null, text),
+    !store.sample && !sessions().length ? h('button', {class:'btn small mark', onclick:startSample}, 'Preview with sample data') : null);
+}
+
+/* ---------- analysis ---------- */
+let range = '7';
+const sum = a => a.reduce((n,s) => n+s.m, 0);
+function buckets(all){
+  const now = new Date(), today = parse(key(now)), out = [];
+  const push = (from, to, label, long) => { const a = key(from), b = key(to); out.push({label, long, items:all.filter(s => s.d >= a && s.d <= b)}); };
+  if (range === '7' || range === '30'){
+    for (let i = +range-1; i >= 0; i--){ const d = addDays(today,-i), k = key(d); push(d,d, range === '7' ? nice(k,{weekday:'short'}) : String(d.getDate()), nice(k)); }
+  } else if (range === 'w'){
+    for (let i = 11; i >= 0; i--){ const a = addDays(monday(today), -7*i), k = key(a); push(a, addDays(a,6), nice(k,{day:'numeric',month:'short'}), 'Week of '+nice(k,{day:'numeric',month:'short'})); }
+  } else {
+    const first = all.length ? parse(all[all.length-1].d) : today;
+    for (let m = new Date(first.getFullYear(), first.getMonth(), 1); m <= today; m = new Date(m.getFullYear(), m.getMonth()+1, 1)){
+      const k = key(m); push(m, new Date(m.getFullYear(), m.getMonth()+1, 0), nice(k,{month:'short'}), nice(k,{month:'long',year:'numeric'}));
+    }
+  }
+  return out;
+}
+function totalsBy(items, field){
+  const m = new Map();
+  for (const s of items){ const k = s[field] || 'No topic'; m.set(k, (m.get(k)||0) + s.m); }
+  return [...m].sort((a,b) => b[1]-a[1]);
+}
+function streaks(all){
+  const days = new Set(all.map(s => s.d)); let cur = 0, best = 0, run = 0, prev = null;
+  for (const k of [...days].sort()){ run = prev && key(addDays(parse(prev),1)) === k ? run+1 : 1; best = Math.max(best, run); prev = k; }
+  let d = parse(key(new Date())); if (!days.has(key(d))) d = addDays(d,-1);
+  while (days.has(key(d))){ cur++; d = addDays(d,-1); }
+  return {cur, best};
+}
+function countUp(el, to, fmt){
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches || document.hidden){ el.textContent = fmt(to); return; }
+  const t0 = performance.now(); el.textContent = fmt(to);
+  const step = now => { const p = Math.max(0, Math.min(1, (now-t0)/700)); el.textContent = fmt(Math.round(to*(1-Math.pow(1-p,3)))); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function tile(label, value, fmt, sub){
+  const v = h('div', {class:'big'}); countUp(v, value, fmt);
+  return h('div', {class:'card tile'}, h('span', {class:'muted'}, label), v, h('span', {class:'muted'}, sub));
+}
+const card = (title, sub, ...body) => h('div', {class:'card'}, h('div', {class:'cardhead'}, h('h2', null, title), sub ? h('span', {class:'muted'}, sub) : null), ...body);
+function hbars(list, total, colorOf){
+  return list.map(([name, m], i) => h('div', {class:'hrow'},
+    h('div', {class:'hlab'}, h('span', null, name), h('span', null, dur(m)+' · '+Math.round(m/total*100)+'%')),
+    h('div', {class:'track'}, h('i', {style:'width:'+(m/list[0][1]*100)+'%;background:'+colorOf(name)+';animation-delay:'+(i*50)+'ms'}))));
+}
+let topicSubj = '';
+function renderAnalysis(){
+  const box = $('analysis'), all = sessions(); hideTip();
+  if (!all.length){ box.replaceChildren(h('div', {class:'card'}, emptyBox('Your graphs appear here after your first saved session. Start the timer on the Today tab.'))); return; }
+  const b = buckets(all), items = b.flatMap(x => x.items), total = sum(items), active = new Set(items.map(s => s.d)).size;
+  const st = streaks(all), subs = totalsBy(items,'subj');
+  const tiles = h('div', {class:'tiles'},
+    tile('Total studied', total, dur, items.length + (items.length === 1 ? ' session' : ' sessions')),
+    tile('Average per study day', active ? total/active : 0, dur, active + (active === 1 ? ' active day' : ' active days')),
+    tile('Current streak', st.cur, n => n + (n === 1 ? ' day' : ' days'), 'Best: ' + st.best + (st.best === 1 ? ' day' : ' days')),
+    tile('Goal days', [...totalsBy(items,'d')].filter(([,m]) => m >= goal()).length, String, 'Days with ' + dur(goal()) + ' or more'));
+  if (!items.length){ box.replaceChildren(tiles, h('div', {class:'card'}, h('div', {class:'empty'}, 'No sessions in this range. Choose a longer range.')), heatCard(all)); return; }
+
+  /* stacked trend */
+  const daily = range === '7' || range === '30', g = goal();
+  let max = Math.max(...b.map(x => sum(x.items)), daily ? g : 0, 60);
+  const step = [15,30,60,120,180,300,600,1200,1800,3000,6000,12000,24000].find(s => max/s <= 4) || 60000;
+  max = Math.ceil(max/step)*step;
+  const yaxis = h('div', {class:'yaxis'}), area = h('div', {class:'area'});
+  for (let v = 0; v <= max; v += step){
+    yaxis.append(h('span', {style:'bottom:'+(v/max*100)+'%'}, v < 60 ? v+'m' : (+(v/60).toFixed(2))+'h'));
+    area.append(h('div', {class:'grid', style:'bottom:'+(v/max*100)+'%'}));
+  }
+  const order = slot;
+  area.append(h('div', {class:'bars'}, b.map((x,i) => {
+    const t = sum(x.items), parts = new Map();
+    for (const s of x.items){ const o = order(s.subj), n = o < 8 ? s.subj : 'Other subjects'; const p = parts.get(o) || {n, m:0, c:color(s.subj)}; p.m += s.m; parts.set(o,p); }
+    const list = [...parts].sort((p,q) => p[0]-q[0]).map(p => p[1]);
+    const col = h('button', {class:'barcol', type:'button'});
+    if (t) col.append(h('span', {class:'stack', style:'height:'+(t/max*100)+'%;animation-delay:'+(i*Math.min(35, 400/b.length))+'ms'}, list.map(p => h('i', {style:'flex-grow:'+p.m+';background:'+p.c}))));
+    return tipOn(col, [x.long, 'Total: '+dur(t), ...list.map(p => p.n+': '+dur(p.m))].join('\n'));
+  })));
+  if (daily) area.append(h('div', {class:'goal', style:'bottom:'+(g/max*100)+'%'}, h('span', null, 'Goal '+dur(g))));
+  const every = Math.ceil(b.length/6);
+  const xaxis = h('div', {class:'xaxis'}, b.map((x,i) => h('span', null, (b.length-1-i) % every === 0 || b.length <= 7 ? x.label : '')));
+  const legend = h('div', {class:'legend'}, subs.map(([n]) => h('span', null, h('span', {class:'dot', style:'background:'+color(n)}), n)));
+  const trend = card(daily ? 'Hours per day' : range === 'w' ? 'Hours per week' : 'Hours per month', 'Tap a bar for details', h('div', {class:'plot'}, yaxis, area, xaxis), legend);
+
+  /* topics */
+  if (topicSubj && !subs.some(([n]) => n === topicSubj)) topicSubj = '';
+  const topicBody = h('div');
+  const drawTopics = () => {
+    const f = topicSubj ? items.filter(s => s.subj === topicSubj) : items;
+    const m = new Map();
+    for (const s of f){ const name = s.topic || 'No topic', k = topicSubj ? name : name + ' (' + s.subj + ')'; const v = m.get(k) || {m:0, c:color(s.subj)}; v.m += s.m; m.set(k,v); }
+    const list = [...m].sort((p,q) => q[1].m-p[1].m).slice(0,8);
+    topicBody.replaceChildren(...hbars(list.map(([n,v]) => [n,v.m]), sum(f), n => m.get(n).c));
+  };
+  const select = h('select', {id:'topicFilter', 'aria-label':'Show topics for', style:'margin-bottom:14px', onchange:e => { topicSubj = e.target.value; drawTopics(); }},
+    h('option', {value:''}, 'All subjects'), subs.map(([n]) => h('option', {value:n}, n)));
+  select.value = topicSubj; drawTopics();
+
+  /* time of day */
+  const hrs = Array(24).fill(0);
+  for (const s of items){ let at = toMin(s.a), left = s.m; while (left > 0){ const take = Math.min(left, 60 - at%60); hrs[Math.floor(at/60)%24] += take; at += take; left -= take; } }
+  const peak = Math.max(...hrs), pi = hrs.indexOf(peak);
+  const hourName = i => clock12(pad(i)+':00').replace(':00','');
+  const tod = card('When you study', 'Most active around ' + hourName(pi),
+    h('div', {class:'hours'}, hrs.map((m,i) => tipOn(h('button', {class:'barcol', type:'button'}, m ? h('span', {class:'stack', style:'height:'+(m/peak*100)+'%;animation-delay:'+(i*15)+'ms'}) : null), hourName(i)+' to '+hourName((i+1)%24)+'\n'+dur(m)))),
+    h('div', {class:'hx'}, ['12 am','6 am','12 pm','6 pm','11 pm'].map(t => h('span', null, t))));
+
+  const table = h('div', {class:'card'}, h('details', null, h('summary', null, 'View as table'),
+    h('table', null, h('thead', null, h('tr', null, h('th', null, daily ? 'Day' : 'Period'), h('th', null, 'Time'), h('th', null, 'Subjects'))),
+      h('tbody', null, b.filter(x => x.items.length).reverse().map(x => h('tr', null, h('td', null, x.long), h('td', null, dur(sum(x.items))), h('td', null, totalsBy(x.items,'subj').map(([n,m]) => n+' '+dur(m)).join(', '))))))));
+
+  box.replaceChildren(tiles, trend, h('div', {class:'two'}, card('By subject', null, ...hbars(subs, total, color)), card('Top topics', null, select, topicBody)), tod, heatCard(all), table);
+}
+function heatCard(all){
+  const today = parse(key(new Date())), start = addDays(monday(today), -7*19), per = new Map(totalsBy(all,'d')), g = goal();
+  const grid = h('div', {class:'heat'});
+  for (let d = start; d <= today; d = addDays(d,1)){
+    const k = key(d), m = per.get(k) || 0, lvl = !m ? 0 : m < g*.34 ? 1 : m < g*.67 ? 2 : m < g ? 3 : 4;
+    grid.append(tipOn(h('button', {type:'button', tabindex:'-1', style:'background:var(--h'+lvl+')'}), nice(k,{day:'numeric',month:'short',year:'numeric'})+'\n'+dur(m)));
+  }
+  const sc = h('div', {class:'scroll'}, grid);
+  requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; });
+  return card('Consistency', 'Last 20 weeks, one square per day', sc,
+    h('div', {class:'key'}, 'None', [0,1,2,3,4].map(i => h('i', {style:'background:var(--h'+i+')'})), 'Goal reached'));
+}
+
+/* ---------- history ---------- */
+let shown = 30;
+function renderHistory(){
+  const q = $('search').value.trim().toLowerCase();
+  const list = sessions().filter(s => !q || (s.subj+' '+s.topic+' '+s.note).toLowerCase().includes(q));
+  if (!list.length){ $('history').replaceChildren(h('div', {class:'card'}, q ? h('div', {class:'empty'}, 'No sessions match your search.') : emptyBox('No sessions yet. Use the timer or add one by hand.'))); return; }
+  const days = new Map(); for (const s of list){ if (!days.has(s.d)) days.set(s.d, []); days.get(s.d).push(s); }
+  const arr = [...days];
+  $('history').replaceChildren(...arr.slice(0,shown).map(([d,items]) => h('div', {class:'card'},
+    h('div', {class:'dayhead'}, h('h2', null, nice(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})), h('strong', null, dur(sum(items)))),
+    h('div', {class:'list'}, items.map(row)))),
+    ...(arr.length > shown ? [h('button', {class:'btn', onclick:() => { shown += 30; renderHistory(); }}, 'Show older days')] : []));
+}
+
+/* ---------- editor ---------- */
+let editing = null, afterSave = null;
+function openEditor(s, isNew, done){
+  editing = s && !isNew ? s : null; afterSave = done || null;
+  const now = new Date(), before = new Date(Math.max(now - 3600000, parse(key(now)).getTime()));
+  const v = s || {d:key(now), a:hhmm(before), b:hhmm(now), m:Math.max(1, toMin(hhmm(now))-toMin(hhmm(before))), subj:'', topic:'', note:''};
+  $('form').dataset.id = s ? s.id : '';
+  $('edTitle').textContent = editing ? 'Edit session' : 'Add session';
+  $('fSubj').value = v.subj; $('fTopic').value = v.topic; $('fDate').value = v.d; $('fDate').max = key(now);
+  $('fStart').value = v.a; $('fEnd').value = v.b; $('fMin').value = v.m; $('fNote').value = v.note; $('ferr').textContent = '';
+  fillTopics('fTopics', v.subj); $('editor').showModal();
+}
+function recalc(){
+  const a = $('fStart').value, b = $('fEnd').value;
+  if (a && b) $('fMin').value = ((toMin(b)-toMin(a)+1440)%1440) || '';
+}
+$('fStart').addEventListener('input', recalc); $('fEnd').addEventListener('input', recalc);
+$('fSubj').addEventListener('input', e => fillTopics('fTopics', e.target.value));
+$('cancel').onclick = () => $('editor').close();
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('fSubj').value.trim(), d = $('fDate').value, a = $('fStart').value, b = $('fEnd').value, m = Math.round(Number($('fMin').value));
+  const span = a && b ? (toMin(b)-toMin(a)+1440)%1440 : 0;
+  const err = !name ? 'Enter a subject.' : !d ? 'Choose a date.' : d > key(new Date()) ? 'The date cannot be in the future.' : !a || !b ? 'Enter both start and end time.' : !(m >= 1 && m <= 1440) ? 'Minutes must be between 1 and 1440. Check that the end time differs from the start time.' : null;
+  if (err){ $('ferr').textContent = err; return; }
+  /* breaks make studied minutes shorter than the span; one extra minute covers timer rounding */
+  if (span && m > span + 1){ $('ferr').textContent = 'Minutes studied cannot be longer than the time between start and end (' + dur(span) + ').'; return; }
+  /* editing an old session must not bring a removed subject back */
+  const kept = editing && editing.subj.toLowerCase() === name.toLowerCase();
+  const s = {id:$('form').dataset.id || uid(), d, a, b, m, subj:kept ? editing.subj : registerSubject(name), topic:$('fTopic').value.trim(), note:$('fNote').value.trim()};
+  if (editing && monthDoc(editing.d) !== monthDoc(d)) write(monthDoc(editing.d), {s:{[editing.id]:{x:1}}});
+  flashId = s.id; saveSession(s); if (afterSave) afterSave();
+  $('editor').close(); toast('Session saved');
+});
+
+/* ---------- sample data (memory only) ---------- */
+function startSample(){
+  const plan = [['Mathematics',['Calculus','Probability','Vectors']],['Physics',['Optics','Mechanics','Thermodynamics']],['Chemistry',['Organic reactions','Chemical bonding']],['English',['Essay writing','Grammar']]];
+  const data = {settings:{goal:240, subjects:{}}};
+  plan.forEach(([n],o) => data.settings.subjects['s'+o] = {n,o});
+  let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const today = parse(key(new Date()));
+  for (let i = 100; i >= 0; i--){
+    if (i > 5 && rnd() < .15) continue;
+    const d = key(addDays(today,-i)), count = 1 + Math.floor(rnd()*3);
+    for (let j = 0; j < count; j++){
+      const [subj, topics] = plan[Math.floor(rnd()*plan.length)];
+      const at = [6,16,20][j]*60 + Math.floor(rnd()*80), m = 35 + Math.floor(rnd()*85);
+      if (i === 0 && at + m > new Date().getHours()*60) continue;
+      const t = x => pad(Math.floor(x/60)%24)+':'+pad(x%60), id = 'x'+i+'-'+j;
+      const mid = monthDoc(d); data[mid] = data[mid] || {s:{}};
+      data[mid].s[id] = {d, a:t(at), b:t(at+m), m, subj, topic:topics[Math.floor(rnd()*topics.length)], note:''};
+    }
+  }
+  store.sample = data; render(); go('analysis');
+}
+function stopSample(){ store.sample = null; $('tSubj').value = ''; $('tTopic').value = ''; render(); go('today'); }
+
+/* ---------- render & routing ---------- */
+let view = 'today', lastDay = key(new Date()), ready = false, loadProblem = '', sig = '';
+function render(){
+  cache = null; if (!ready) return;
+  const notes = [];
+  if (store.sample) notes.push(h('div', {class:'banner'}, 'You are viewing sample data. Nothing here is saved.', h('button', {onclick:stopSample}, 'Exit sample')));
+  else if (store.mode === 'local' && hosted) notes.push(h('div', {class:'banner'}, 'Your data is saved only in this browser on this device.'));
+  if (loadProblem) notes.push(h('div', {class:'banner'}, loadProblem));
+  $('notices').replaceChildren(...notes); $('notices').hidden = !notes.length;
+  const today = key(new Date()), list = sessions().filter(s => s.d === today);
+  $('todayDate').textContent = nice(today,{weekday:'long',day:'numeric',month:'long'});
+  $('goalVal').textContent = dur(goal());
+  $('todayList').replaceChildren(...(list.length ? list.map(row) : [emptyBox('Nothing logged today. Your first session will show here.')]));
+  $('subjects').replaceChildren(...subjects().map(s => h('option', {value:s.n})));
+  fillTopics('tTopics', $('tSubj').value);
+  renderTimer(); renderSubjects(); tick();
+  const next = JSON.stringify([sessions(), goal(), allSubjects()]);
+  if (view === 'analysis' && next !== sig){ sig = next; renderAnalysis(); }
+  if (view === 'history') renderHistory();
+}
+function go(v){
+  view = ['today','analysis','history'].includes(v) ? v : 'today';
+  const i = ['today','analysis','history'].indexOf(view);
+  $('nav').style.setProperty('--i', i);
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+  for (const n of ['today','analysis','history']) $('v-'+n).hidden = n !== view;
+  hideTip();
+  try { if (location.hash !== '#'+view) history.replaceState(null, '', '#'+view); } catch {}
+  if (ready){ cache = null; if (view === 'analysis'){ sig = ''; } render(); }
+  scrollTo({top:0});
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.view));
+addEventListener('hashchange', () => go(location.hash.slice(1)));
+document.querySelectorAll('#ranges button').forEach((b,i) => {
+  b.setAttribute('aria-pressed', i === 0);
+  b.onclick = () => { range = b.dataset.range; $('ranges').style.setProperty('--i', i);
+    document.querySelectorAll('#ranges button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderAnalysis(); };
+});
+$('addBtn').onclick = $('addBtn2').onclick = () => openEditor();
+$('subjForm').addEventListener('submit', e => { e.preventDefault(); addSubject(); });
+$('newSubj').addEventListener('input', () => { $('serr').textContent = ''; });
+$('goalUp').onclick =() => write('settings', {goal:Math.min(960, goal()+30)});
+$('goalDown').onclick = () => write('settings', {goal:Math.max(30, goal()-30)});
+$('search').addEventListener('input', () => { shown = 30; renderHistory(); });
+$('tSubj').addEventListener('input', e => { $('terr').textContent=''; fillTopics('tTopics', e.target.value); });
+$('tTopic').addEventListener('change', e => { if (timer()) write('timer', {topic:e.target.value.trim()}); });
+for (const id of ['tSubj','tTopic']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !timer()) startTimer(); });
+
+function boot(){
+  if (ready){ render(); return; }
+  ready = true; $('loading').hidden = true; $('main').hidden = false; go(location.hash.slice(1));
+  setInterval(tick, 500);
+}
+/* ---------- files: CSV export, backup and restore ---------- */
+const hosted = !!(window.claude && window.claude.use);
+let saveFile = hosted ? null : (filename, data) => {
+  const url = URL.createObjectURL(new Blob([data]));
+  const link = h('a', {href:url, download:filename});
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+function showFileButtons(){ $('export').hidden = $('backup').hidden = !saveFile; }
+async function offer(filename, data){
+  try { await saveFile(filename, data); }
+  catch (e) { if (!e || e.code !== 'declined') toast('The file could not be saved. Try again.'); }
+}
+$('export').onclick = () => {
+  const list = sessions(); if (!list.length){ toast('There are no sessions to export yet.'); return; }
+  const cell = v => { let s = String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+  const csv = [['Date','Start','End','Minutes','Subject','Topic','Note'], ...list.map(s => [s.d,s.a,s.b,s.m,s.subj,s.topic,s.note])].map(r => r.map(cell).join(',')).join('\r\n');
+  offer(store.sample ? 'studyline-sample.csv' : 'studyline-' + key(new Date()) + '.csv', '﻿'+csv);
+};
+$('backup').onclick = () => {
+  if (store.sample){ toast('Exit the sample data first.'); return; }
+  const data = {app:'studyline', version:1, goal:goal(), subjects:allSubjects().map(s => ({n:s.n, removed:!!s.x})), sessions:sessions()};
+  offer('studyline-backup-' + key(new Date()) + '.json', JSON.stringify(data, null, 1));
+};
+function restore(data){
+  if (!data || data.app !== 'studyline' || !Array.isArray(data.sessions) || !Array.isArray(data.subjects)) throw new Error('format');
+  const str = (v, n) => typeof v === 'string' ? v.slice(0,n) : '';
+  const time = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  const good = data.sessions.filter(s => s && /^[a-z0-9-]{1,40}$/i.test(s.id) && /^\d{4}-\d\d-\d\d$/.test(s.d) && time(s.a) && time(s.b) && s.m >= 1 && s.m <= 1440 && str(s.subj,40).trim());
+  const months = {};
+  for (const s of good) (months[monthDoc(s.d)] ||= {})[s.id] = {d:s.d, a:s.a, b:s.b, m:Math.round(s.m), subj:str(s.subj,40).trim(), topic:str(s.topic,80), note:str(s.note,200), x:0};
+  /* a session whose date moved to another month must not appear twice */
+  for (const old of sessions()){
+    const next = good.find(s => s.id === old.id);
+    if (next && monthDoc(next.d) !== monthDoc(old.d)) write(monthDoc(old.d), {s:{[old.id]:{x:1}}});
+  }
+  for (const [id, s] of Object.entries(months)) write(id, {s});
+  const listed = data.subjects.filter(s => s && str(s.n,40).trim());
+  for (const s of listed){
+    const name = str(s.n,40).trim(), existed = subjInfo(name);
+    if (existed && s.removed) continue;
+    registerSubject(name);
+    if (s.removed) write('settings', {subjects:{[subjInfo(name).id]:{x:1}}});
+  }
+  for (const s of good) if (!subjInfo(str(s.subj,40).trim())) registerSubject(str(s.subj,40).trim());
+  if (data.goal >= 30 && data.goal <= 960) write('settings', {goal:Math.round(data.goal)});
+  return good.length;
+}
+$('restore').onclick = () => { if (store.sample) toast('Exit the sample data first.'); else $('restoreFile').click(); };
+$('restoreFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try { const n = restore(JSON.parse(await file.text())); toast('Restored ' + n + (n === 1 ? ' session' : ' sessions')); }
+  catch { toast('That file is not a Studyline backup. Choose a studyline-backup .json file.'); }
+};
+
+function readLocal(){
+  let raw = null;
+  try { raw = localStorage.getItem(LS); store.remote = JSON.parse(raw) || {}; }
+  catch { store.remote = {}; try { if (raw) localStorage.setItem(LS+'.damaged', raw); } catch {} }
+}
+function useLocal(){
+  store.mode = 'local'; readLocal();
+  /* keeps two open tabs from overwriting each other */
+  addEventListener('storage', e => { if (e.key === LS){ readLocal(); render(); } });
+  boot();
+}
+(async () => {
+  go(location.hash.slice(1));
+  showFileButtons();
+  if (!hosted){ useLocal(); return; }
+  let db = null, id = null;
+  window.claude.use('downloads').then(d => {
+    if (!d) return;
+    saveFile = (filename, data) => d.save({filename, data}); showFileButtons();
+  }).catch(() => {});
+  try {
+    const [d, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    db = d; id = user ? await user.id() : null;
+  } catch {}
+  if (!db || !id){ useLocal(); return; }
+  store.mode = 'db'; store.col = db.collection('data/users/' + id);
+  const slow = setTimeout(() => { loadProblem = 'Your saved data cannot be reached yet. Check your connection.'; boot(); }, 10000);
+  store.col.onSnapshot(snap => {
+    store.remote = Object.fromEntries(snap.docs.map(x => [x.id, x.data()]));
+    if (snap.metadata.fromCache && !snap.docs.length) return;
+    if (!snap.metadata.fromCache){ clearTimeout(slow); loadProblem = ''; }
+    boot();
+  }, () => { clearTimeout(slow); loadProblem = 'Your saved data could not be loaded. Reload the page to try again.'; boot(); });
+})();
+})();
+</script>
+
+</body>
+</html>
